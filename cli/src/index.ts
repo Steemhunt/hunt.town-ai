@@ -51,10 +51,12 @@ function run(fn: () => Promise<void>) {
   };
 }
 
+declare const __VERSION__: string;
+
 const cli = new Command()
   .name('ht')
   .description('Hunt Town CLI — tools for the first onchain cooperative on Base')
-  .version('0.1.0');
+  .version(typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev');
 
 cli
   .command('projects')

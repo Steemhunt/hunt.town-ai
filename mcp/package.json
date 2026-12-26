@@ -1,6 +1,6 @@
 {
   "name": "hunttown-mcp",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "mcpName": "io.github.steemhunt/hunttown",
   "description": "Model Context Protocol server for Hunt Town Co-op on Base — AI agents as Co-op builders",
   "type": "module",
@@ -11,7 +11,8 @@
   },
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target node --format esm",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "keywords": [
     "mcp",
@@ -37,11 +38,15 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0"
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
   "devDependencies": {
     "@types/node": "^25.2.3",
     "bun-types": "^1.3.9",
     "typescript": "^5.9.3"
-  }
+  },
+  "files": [
+    "dist",
+    "src"
+  ]
 }

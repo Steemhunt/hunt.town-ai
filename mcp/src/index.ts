@@ -12,16 +12,24 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { execSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
+import manifest from '../package.json' with { type: 'json' };
 
 // ── Helpers ─────────────────────────────────────────────────────────────
 
-function runCli(args: string): string {
-  try {
-    return execSync(`ht ${args}`, { encoding: 'utf-8', timeout: 60000 }).trim();
-  } catch (e: any) {
-    return `Error: ${e.stderr?.trim() || e.message}`;
+function value(arg: unknown): string {
+  if (typeof arg !== 'string' || !arg.trim() || arg.startsWith('-') || arg.includes('\0')) {
+    throw new Error('Invalid CLI argument');
   }
+  return arg;
+}
+
+function option(flag: string, arg: unknown): string[] {
+  return arg === undefined ? [] : [flag, value(arg)];
+}
+
+function runCli(...args: string[]): string {
+  return execFileSync('ht', args, { encoding: 'utf-8', timeout: 60000 }).trim();
 }
 
 // ── Tool definitions ────────────────────────────────────────────────────
@@ -160,7 +168,7 @@ const TOOLS = [
 
 function createServer() {
   const s = new Server(
-    { name: 'hunttown', version: '0.1.0' },
+    { name: 'hunttown', version: manifest.version },
     { capabilities: { tools: {} } },
   );
 
@@ -179,22 +187,20 @@ function createServer() {
           output = runCli('projects');
           break;
         case 'project_info':
-          output = runCli(`project ${args!.symbol}`);
+          output = runCli('project', value(args?.symbol));
           break;
         case 'stats':
           output = runCli('stats');
           break;
         case 'leaderboard':
-          output = runCli(`leaderboard${args?.limit ? ` -n ${args.limit}` : ''}`);
+          output = runCli('leaderboard', ...option('-n', args?.limit));
           break;
         case 'updates':
-          output = runCli(`updates${args?.project ? ` -p ${args.project}` : ''}`);
+        case 'claimable':
+          output = runCli(name, ...option('-p', args?.project));
           break;
         case 'wallet':
           output = runCli('wallet');
-          break;
-        case 'claimable':
-          output = runCli(`claimable${args?.project ? ` -p ${args.project}` : ''}`);
           break;
         case 'royalty':
           output = runCli('royalty');
@@ -202,35 +208,37 @@ function createServer() {
 
         // Write
         case 'vote':
-          output = runCli(`vote ${args!.symbol} ${args!.amount}`);
+          output = runCli('vote', value(args?.symbol), value(args?.amount));
           break;
-        case 'claim': {
-          let cmd = `claim ${args!.symbol}`;
-          if (args?.tokens) cmd += ` -t ${args.tokens}`;
-          if (args?.donation) cmd += ` -d ${args.donation}`;
-          output = runCli(cmd);
+        case 'claim':
+          output = runCli(
+            'claim', value(args?.symbol),
+            ...option('--tokens', args?.tokens), ...option('--donation', args?.donation),
+          );
           break;
-        }
         case 'claim_royalty':
           output = runCli('claim-royalty');
           break;
         case 'post_update':
-          output = runCli(`post-update ${args!.symbol} ${args!.link}`);
+          output = runCli('post-update', value(args?.symbol), value(args?.link));
           break;
-        case 'create_project': {
-          let cmd = `create-project --name "${args!.name}" --symbol ${args!.symbol} --max-supply ${args!.maxSupply} --steps '${args!.steps}'`;
-          if (args?.mintRoyalty) cmd += ` --mint-royalty ${args.mintRoyalty}`;
-          if (args?.burnRoyalty) cmd += ` --burn-royalty ${args.burnRoyalty}`;
-          output = runCli(cmd);
+        case 'create_project':
+          output = runCli(
+            'create-project',
+            '--name', value(args?.name),
+            '--symbol', value(args?.symbol),
+            '--max-supply', value(args?.maxSupply),
+            '--steps', value(args?.steps),
+            ...option('--mint-royalty', args?.mintRoyalty),
+            ...option('--burn-royalty', args?.burnRoyalty),
+          );
           break;
-        }
-        case 'zap_mint': {
-          let cmd = `zap-mint ${args!.symbol} ${args!.amount}`;
-          if (args?.from) cmd += ` --from ${args.from}`;
-          if (args?.slippage) cmd += ` --slippage ${args.slippage}`;
-          output = runCli(cmd);
+        case 'zap_mint':
+          output = runCli(
+            'zap-mint', value(args?.symbol), value(args?.amount),
+            ...option('--from', args?.from), ...option('--slippage', args?.slippage),
+          );
           break;
-        }
         default:
           return { content: [{ type: 'text' as const, text: `Unknown tool: ${name}` }], isError: true };
       }
